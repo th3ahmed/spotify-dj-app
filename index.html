@@ -221,10 +221,131 @@
             margin: 20px 0;
         }
 
+        /* USB / Rekordbox styles */
+        .usb-section {
+            background: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .usb-section h2 {
+            color: #1DB954;
+            margin-bottom: 8px;
+        }
+
+        .usb-section p {
+            color: #b3b3b3;
+            margin-bottom: 20px;
+            font-size: 0.95rem;
+        }
+
+        .usb-options {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .btn-usb {
+            background-color: #e67e22;
+        }
+
+        .btn-usb:hover {
+            background-color: #d35400;
+        }
+
+        .btn-xml {
+            background-color: #2980b9;
+        }
+
+        .btn-xml:hover {
+            background-color: #1a6a9a;
+        }
+
+        .playlist-tree {
+            margin-top: 15px;
+        }
+
+        .tree-folder {
+            margin-bottom: 6px;
+        }
+
+        .tree-folder-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            user-select: none;
+            transition: background 0.2s;
+        }
+
+        .tree-folder-header:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .tree-folder-children {
+            padding-left: 20px;
+            margin-top: 4px;
+        }
+
+        .tree-playlist {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            margin-bottom: 4px;
+            background: rgba(29, 185, 84, 0.1);
+            border-left: 3px solid #1DB954;
+            border-radius: 0 6px 6px 0;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .tree-playlist:hover {
+            background: rgba(29, 185, 84, 0.25);
+        }
+
+        .tree-playlist .track-count {
+            margin-left: auto;
+            font-size: 0.8rem;
+            color: #b3b3b3;
+        }
+
+        .usb-info-box {
+            background: rgba(41, 128, 185, 0.15);
+            border: 1px solid rgba(41, 128, 185, 0.4);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: #b3b3b3;
+        }
+
+        .usb-info-box strong {
+            color: #fff;
+        }
+
+        .usb-info-box ol {
+            margin: 8px 0 0 20px;
+            line-height: 1.8;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin: 30px 0;
+        }
+
         @media (max-width: 768px) {
             .header h1 { font-size: 2rem; }
             .playlist-grid { grid-template-columns: 1fr; }
             .track-features { flex-direction: column; gap: 5px; }
+            .usb-options { flex-direction: column; }
         }
     </style>
 </head>
@@ -244,6 +365,27 @@
                 <p><strong>Note:</strong> This is a simplified demo version. For full functionality, you need to set up the React application as described in the instructions.</p>
             </div>
         </div>
+
+        <!-- USB / Rekordbox Section -->
+        <div class="usb-section">
+            <h2>USB / Rekordbox Playlists</h2>
+            <p>Read playlists directly from a Rekordbox-prepared USB drive — no Rekordbox app needed.</p>
+            <div class="usb-options">
+                <button class="btn btn-usb" onclick="browseUSB()">Browse USB Drive</button>
+                <button class="btn btn-xml" onclick="document.getElementById('xmlFileInput').click()">Load Rekordbox XML</button>
+                <input type="file" id="xmlFileInput" accept=".xml" style="display:none" onchange="handleXMLFile(event)">
+            </div>
+            <div id="usbStatus" class="hidden"></div>
+            <div id="playlistTree" class="playlist-tree hidden"></div>
+            <div class="usb-info-box">
+                <strong>How to get your playlists:</strong>
+                <ol>
+                    <li>Option A — <strong>Browse USB</strong>: Plug in your USB and tap "Browse USB Drive". The app will auto-detect the Rekordbox XML file.</li>
+                    <li>Option B — <strong>Export XML</strong>: In Rekordbox on your computer, go to File &rarr; Export Collection in xml format, copy the XML to your USB, then tap "Load Rekordbox XML".</li>
+                </ol>
+            </div>
+        </div>
+        <hr class="divider">
 
         <!-- Demo Section -->
         <div id="demoSection" class="hidden">
@@ -515,6 +657,312 @@
             if (status) {
                 status.remove();
             }
+        }
+
+        // ── USB / Rekordbox support ──────────────────────────────────────────
+
+        /**
+         * Use the File System Access API to let the user pick their USB root
+         * directory and automatically search for a Rekordbox XML file.
+         */
+        async function browseUSB() {
+            if (!window.showDirectoryPicker) {
+                showUSBStatus('Your browser does not support directory access. Please use the "Load Rekordbox XML" option instead.', 'error');
+                return;
+            }
+            try {
+                showUSBStatus('Select the root folder of your USB drive…', false);
+                const dirHandle = await window.showDirectoryPicker({ mode: 'read' });
+                showUSBStatus('Searching for Rekordbox database…', true);
+
+                const xmlHandle = await findRekordboxXML(dirHandle);
+                if (xmlHandle) {
+                    const file = await xmlHandle.getFile();
+                    const text = await file.text();
+                    parseAndDisplayXML(text, file.name);
+                } else {
+                    showUSBStatus(
+                        'No Rekordbox XML file found on this drive. ' +
+                        'Export one from Rekordbox (File → Export Collection in xml format) or try "Load Rekordbox XML".',
+                        'error'
+                    );
+                }
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showUSBStatus('Could not read USB drive: ' + err.message, 'error');
+                } else {
+                    hideUSBStatus();
+                }
+            }
+        }
+
+        /**
+         * Recursively search a directory for a Rekordbox XML file.
+         * Checks common locations first: root, PIONEER/rekordbox/, Contents/.
+         */
+        async function findRekordboxXML(dirHandle) {
+            // Priority search paths relative to the USB root
+            const candidates = [
+                ['rekordbox.xml'],
+                ['PIONEER', 'rekordbox', 'rekordbox.xml'],
+                ['Contents', 'rekordbox.xml'],
+            ];
+
+            for (const parts of candidates) {
+                try {
+                    let cur = dirHandle;
+                    for (let i = 0; i < parts.length - 1; i++) {
+                        cur = await cur.getDirectoryHandle(parts[i], { create: false });
+                    }
+                    const fileHandle = await cur.getFileHandle(parts[parts.length - 1], { create: false });
+                    return fileHandle;
+                } catch (_) { /* not found at this path */ }
+            }
+
+            // Fallback: scan the root for any *.xml file that looks like Rekordbox
+            for await (const [name, handle] of dirHandle.entries()) {
+                if (handle.kind === 'file' && name.toLowerCase().endsWith('.xml')) {
+                    try {
+                        const file = await handle.getFile();
+                        const snippet = await file.slice(0, 512).text();
+                        if (snippet.includes('DJ_PLAYLISTS') || snippet.includes('rekordbox')) {
+                            return handle;
+                        }
+                    } catch (_) { /* skip unreadable files */ }
+                }
+            }
+            return null;
+        }
+
+        /** Handle a file picked via the <input type="file"> element */
+        async function handleXMLFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            showUSBStatus('Reading ' + file.name + '…', true);
+            const text = await file.text();
+            parseAndDisplayXML(text, file.name);
+            // Reset input so the same file can be reloaded
+            event.target.value = '';
+        }
+
+        /**
+         * Parse a Rekordbox XML string and render the playlist tree.
+         *
+         * Rekordbox XML structure:
+         *   <DJ_PLAYLISTS>
+         *     <COLLECTION>
+         *       <TRACK TrackID="1" Name="…" Artist="…" AverageBpm="128.00" Tonality="Am" TotalTime="240" />
+         *     </COLLECTION>
+         *     <PLAYLISTS>
+         *       <NODE Type="0" Name="ROOT">          ← folder
+         *         <NODE Type="1" Name="My Playlist"> ← playlist
+         *           <TRACK Key="1" />
+         *         </NODE>
+         *       </NODE>
+         *     </PLAYLISTS>
+         *   </DJ_PLAYLISTS>
+         */
+        function parseAndDisplayXML(xmlText, filename) {
+            let doc;
+            try {
+                const parser = new DOMParser();
+                doc = parser.parseFromString(xmlText, 'text/xml');
+                const parseError = doc.querySelector('parsererror');
+                if (parseError) throw new Error('Invalid XML');
+            } catch (e) {
+                showUSBStatus('Failed to parse XML file. Make sure it is a valid Rekordbox export.', 'error');
+                return;
+            }
+
+            if (!doc.querySelector('DJ_PLAYLISTS')) {
+                showUSBStatus('This does not appear to be a Rekordbox XML file (missing DJ_PLAYLISTS element).', 'error');
+                return;
+            }
+
+            // Build a track lookup map: TrackID → track object
+            const trackMap = {};
+            doc.querySelectorAll('COLLECTION > TRACK').forEach(el => {
+                const id = el.getAttribute('TrackID');
+                trackMap[id] = {
+                    id,
+                    name: el.getAttribute('Name') || 'Unknown',
+                    artists: [{ name: el.getAttribute('Artist') || 'Unknown' }],
+                    tempo: parseFloat(el.getAttribute('AverageBpm')) || 0,
+                    key: el.getAttribute('Tonality') || '?',
+                    energy: 0.7, // Rekordbox XML doesn't carry Spotify-style energy
+                    duration: parseInt(el.getAttribute('TotalTime'), 10) || 0,
+                    album: el.getAttribute('Album') || '',
+                    rating: parseInt(el.getAttribute('Rating'), 10) || 0,
+                };
+            });
+
+            // Parse playlist/folder tree starting from ROOT NODE
+            const rootNode = doc.querySelector('PLAYLISTS > NODE');
+            if (!rootNode) {
+                showUSBStatus('No playlists found in this Rekordbox XML file.', 'error');
+                return;
+            }
+
+            const tree = buildPlaylistTree(rootNode, trackMap);
+
+            hideUSBStatus();
+            renderPlaylistTree(tree, filename);
+        }
+
+        /**
+         * Recursively convert a Rekordbox <NODE> element into a plain JS tree.
+         * Type "0" = folder, Type "1" = playlist.
+         */
+        function buildPlaylistTree(node, trackMap) {
+            const type = node.getAttribute('Type');
+            const name = node.getAttribute('Name');
+
+            if (type === '1') {
+                // Playlist node — collect its tracks
+                const tracks = [];
+                node.querySelectorAll(':scope > TRACK').forEach(t => {
+                    const key = t.getAttribute('Key');
+                    if (trackMap[key]) tracks.push(trackMap[key]);
+                });
+                return { kind: 'playlist', name, tracks };
+            }
+
+            // Folder node — recurse into children (skip ROOT wrapper level)
+            const children = [];
+            node.querySelectorAll(':scope > NODE').forEach(child => {
+                children.push(buildPlaylistTree(child, trackMap));
+            });
+            return { kind: 'folder', name, children };
+        }
+
+        /** Render the playlist tree into the #playlistTree container */
+        function renderPlaylistTree(rootItem, filename) {
+            const container = document.getElementById('playlistTree');
+            container.innerHTML = '';
+
+            const header = document.createElement('h3');
+            header.style.marginBottom = '15px';
+            header.style.color = '#e67e22';
+            header.textContent = 'Rekordbox Playlists — ' + filename;
+            container.appendChild(header);
+
+            // For the root folder, render its children directly (skip the "ROOT" label)
+            const items = rootItem.kind === 'folder' ? rootItem.children : [rootItem];
+            if (items.length === 0) {
+                container.innerHTML += '<p style="color:#b3b3b3">No playlists found.</p>';
+            } else {
+                items.forEach(item => container.appendChild(createTreeNode(item)));
+            }
+
+            container.classList.remove('hidden');
+        }
+
+        /** Create a DOM node for a folder or playlist tree item */
+        function createTreeNode(item) {
+            if (item.kind === 'playlist') {
+                const el = document.createElement('div');
+                el.className = 'tree-playlist';
+                el.innerHTML = `
+                    <span>&#9654;</span>
+                    <span>${escapeHTML(item.name)}</span>
+                    <span class="track-count">${item.tracks.length} tracks</span>
+                `;
+                el.onclick = () => loadUSBPlaylist(item);
+                return el;
+            }
+
+            // folder
+            const wrapper = document.createElement('div');
+            wrapper.className = 'tree-folder';
+
+            const headerEl = document.createElement('div');
+            headerEl.className = 'tree-folder-header';
+            headerEl.innerHTML = `<span class="folder-arrow">&#9660;</span> &#128193; ${escapeHTML(item.name)}`;
+
+            const childContainer = document.createElement('div');
+            childContainer.className = 'tree-folder-children';
+            item.children.forEach(child => childContainer.appendChild(createTreeNode(child)));
+
+            headerEl.onclick = () => {
+                const arrow = headerEl.querySelector('.folder-arrow');
+                if (childContainer.style.display === 'none') {
+                    childContainer.style.display = '';
+                    arrow.innerHTML = '&#9660;';
+                } else {
+                    childContainer.style.display = 'none';
+                    arrow.innerHTML = '&#9654;';
+                }
+            };
+
+            wrapper.appendChild(headerEl);
+            wrapper.appendChild(childContainer);
+            return wrapper;
+        }
+
+        /** Load a USB playlist into the DJ set view */
+        function loadUSBPlaylist(playlist) {
+            currentPlaylist = { name: playlist.name, tracks: { total: playlist.tracks.length } };
+            tracks = playlist.tracks.map(t => ({ ...t }));
+
+            document.getElementById('demoSection').classList.remove('hidden');
+            document.getElementById('loginSection').classList.add('hidden');
+
+            // Clear existing playlist cards and show this USB playlist
+            const grid = document.getElementById('playlistGrid');
+            grid.innerHTML = '';
+            const card = document.createElement('div');
+            card.className = 'playlist-card';
+            card.style.borderColor = '#e67e22';
+            card.style.border = '2px solid #e67e22';
+            card.innerHTML = `<h3>${escapeHTML(playlist.name)}</h3><p>${playlist.tracks.length} tracks (USB)</p>`;
+            grid.appendChild(card);
+
+            document.getElementById('djSetSection').classList.remove('hidden');
+            showStatus('Organizing tracks from USB playlist…', true);
+
+            setTimeout(() => {
+                organizeForDJSet();
+                displayTracks();
+                hideStatus();
+                // Scroll to the DJ set
+                document.getElementById('djSetSection').scrollIntoView({ behavior: 'smooth' });
+            }, 800);
+        }
+
+        // ── USB status helpers ────────────────────────────────────────────────
+
+        function showUSBStatus(message, loading) {
+            const el = document.getElementById('usbStatus');
+            el.classList.remove('hidden');
+            if (loading === true) {
+                el.innerHTML = `<div style="display:flex;align-items:center;gap:12px"><div class="loader" style="width:24px;height:24px;margin:0"></div><span>${message}</span></div>`;
+                el.style.background = 'rgba(0,0,0,0.4)';
+                el.style.border = '';
+            } else if (loading === 'error') {
+                el.innerHTML = `<span style="color:#f44336">&#9888; ${message}</span>`;
+                el.style.background = 'rgba(244,67,54,0.1)';
+                el.style.border = '1px solid rgba(244,67,54,0.3)';
+            } else {
+                el.innerHTML = `<span>${message}</span>`;
+                el.style.background = 'rgba(0,0,0,0.4)';
+                el.style.border = '';
+            }
+            el.style.padding = '12px 16px';
+            el.style.borderRadius = '8px';
+            el.style.marginTop = '10px';
+        }
+
+        function hideUSBStatus() {
+            const el = document.getElementById('usbStatus');
+            el.classList.add('hidden');
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
         }
 
         // Initialize the app when page loads
