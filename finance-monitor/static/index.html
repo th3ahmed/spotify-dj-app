@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Monitor</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>Finance Monitor</h1>
+      <button class="secondary" id="logout-btn">Logout</button>
+    </header>
+
+    <main id="main-content">
+      <section class="card" id="alerts-card">
+        <h2>Active Alerts</h2>
+        <div class="list" id="alerts-list"><p class="muted">Loading...</p></div>
+      </section>
+
+      <section class="card" id="accounts-card">
+        <h2>Accounts</h2>
+        <div class="grid cols-2" id="accounts-grid"><p class="muted">Loading...</p></div>
+      </section>
+
+      <section class="card" id="spending-card">
+        <h2>This Month's Spending</h2>
+        <canvas id="spending-chart" height="220"></canvas>
+      </section>
+
+      <section class="card" id="transactions-card">
+        <h2>Recent Transactions</h2>
+        <div class="list" id="recent-transactions-list"><p class="muted">Loading...</p></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="/" class="active">Dashboard</a>
+      <a href="/static/transactions.html">Transactions</a>
+      <a href="/static/advice.html">Advice</a>
+      <a href="/static/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/charts.js"></script>
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

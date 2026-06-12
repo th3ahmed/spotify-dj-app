@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Monitor - Settings</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>Settings</h1>
+      <button class="secondary" id="logout-btn">Logout</button>
+    </header>
+
+    <main id="main-content">
+      <section class="card">
+        <h2>Financial Profile</h2>
+        <p class="muted">Update your financial overview to refine AI advice.</p>
+        <a href="/onboarding"><button>Edit financial overview</button></a>
+      </section>
+
+      <section class="card">
+        <h2>Test Notifications</h2>
+        <p class="muted">Send a test push notification to your ntfy.sh topic.</p>
+        <button id="test-alert-btn">Send test alert</button>
+        <div id="test-alert-output" class="muted" style="margin-top: 12px;"></div>
+      </section>
+
+      <section class="card">
+        <h2>Raw Messages</h2>
+        <p class="muted">Recently ingested SMS/email messages and their parse status.</p>
+        <div class="list" id="raw-messages-list"><p class="muted">Loading...</p></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="/">Dashboard</a>
+      <a href="/static/transactions.html">Transactions</a>
+      <a href="/static/advice.html">Advice</a>
+      <a href="/static/settings.html" class="active">Settings</a>
+    </nav>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script>
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await api.post("/api/auth/logout");
+      window.location.href = "/login";
+    });
+
+    document.getElementById("test-alert-btn").addEventListener("click", async () => {
+      const output = document.getElementById("test-alert-output");
+      try {
+        await api.post("/api/alerts/test", {
+          title: "Test Alert",
+          message: "This is a test alert from Finance Monitor.",
+        });
+        output.textContent = "Test alert sent (check ntfy.sh).";
+      } catch (err) {
+        output.textContent = "Failed to send test alert: " + err.message;
+      }
+    });
+
+    async function loadRawMessages() {
+      const list = document.getElementById("raw-messages-list");
+      try {
+        const data = await api.get("/api/ingest/raw-messages?page=1&page_size=20");
+        if (!data.items.length) {
+          list.innerHTML = '<p class="muted">No messages yet.</p>';
+          return;
+        }
+        list.innerHTML = data.items.map((m) => `
+          <div class="list-item">
+            <div>
+              <div>${m.sender || "Unknown sender"}</div>
+              <div class="muted">${new Date(m.received_at).toLocaleString()}</div>
+            </div>
+            <span class="badge ${m.parse_status === 'failed' ? 'critical' : 'info'}">${m.parse_status}</span>
+          </div>
+        `).join("");
+      } catch (err) {
+        list.innerHTML = `<p class="muted">Failed to load: ${err.message}</p>`;
+      }
+    }
+
+    loadRawMessages();
+  </script>
+</body>
+</html>

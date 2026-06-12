@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Monitor - Transactions</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>Transactions</h1>
+      <button class="secondary" id="logout-btn">Logout</button>
+    </header>
+
+    <main id="main-content">
+      <section class="card">
+        <h2>Filters</h2>
+        <div class="grid cols-2">
+          <div class="field">
+            <label for="filter-account">Account</label>
+            <select id="filter-account"><option value="">All accounts</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-category">Category</label>
+            <select id="filter-category"><option value="">All categories</option></select>
+          </div>
+          <div class="field">
+            <label for="filter-from">From</label>
+            <input type="date" id="filter-from" />
+          </div>
+          <div class="field">
+            <label for="filter-to">To</label>
+            <input type="date" id="filter-to" />
+          </div>
+        </div>
+        <button id="apply-filters">Apply filters</button>
+      </section>
+
+      <section class="card">
+        <h2>Transactions</h2>
+        <div class="list" id="transactions-list"><p class="muted">Loading...</p></div>
+        <div class="flex-row" style="margin-top: 12px;">
+          <button class="secondary" id="prev-page">Previous</button>
+          <button class="secondary" id="next-page">Next</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="/">Dashboard</a>
+      <a href="/static/transactions.html" class="active">Transactions</a>
+      <a href="/static/advice.html">Advice</a>
+      <a href="/static/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/transactions.js"></script>
+</body>
+</html>

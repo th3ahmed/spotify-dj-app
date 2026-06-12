@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Monitor - Onboarding</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <h1>Financial Overview</h1>
+      <button class="secondary" id="logout-btn">Logout</button>
+    </header>
+
+    <main id="main-content">
+      <section class="card" id="overview-input-card">
+        <h2>Tell us about your finances</h2>
+        <p class="muted">
+          Paste a free-text description of your accounts, recurring expenses, debts, and goals.
+          Claude will parse this into a structured profile that you can review and edit below.
+        </p>
+        <div class="field">
+          <textarea id="overview-text" placeholder="e.g. I have a checking account at Chase with about $3,200. I pay $15/month for Netflix and $1,200/month rent. I have a student loan with $8,000 remaining at 5% interest. My goal is to save $10,000 for an emergency fund by end of next year."></textarea>
+        </div>
+        <button id="parse-btn">Parse with AI</button>
+        <div id="parse-error" class="error-message"></div>
+      </section>
+
+      <section class="card" id="proposal-card" style="display: none;">
+        <h2>Review structured profile</h2>
+        <p class="muted">Edit the JSON below if needed, then confirm to save.</p>
+        <div class="field">
+          <textarea id="proposal-json" style="min-height: 320px; font-family: monospace; font-size: 0.85rem;"></textarea>
+        </div>
+        <div class="flex-row">
+          <button id="confirm-btn">Confirm & Save</button>
+          <button class="secondary" id="reparse-btn">Re-parse</button>
+        </div>
+        <div id="confirm-success" class="muted" style="margin-top: 12px;"></div>
+      </section>
+    </main>
+
+    <nav class="bottom-nav">
+      <a href="/">Dashboard</a>
+      <a href="/static/transactions.html">Transactions</a>
+      <a href="/static/advice.html">Advice</a>
+      <a href="/static/settings.html">Settings</a>
+    </nav>
+  </div>
+
+  <script src="/static/js/api.js"></script>
+  <script src="/static/js/onboarding.js"></script>
+</body>
+</html>
